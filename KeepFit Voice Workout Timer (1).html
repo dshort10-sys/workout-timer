@@ -1,0 +1,1474 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>KeepFit Voice Workout Timer</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background-color: #0b0f19;
+      color: #f8fafc;
+    }
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+    /* Custom subtle scrollbar */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #111827;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #334155;
+      border-radius: 9999px;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+  <!-- Ultra-Compact Top Bar -->
+  <header class="border-b border-slate-800/80 bg-slate-950/90 backdrop-blur sticky top-0 z-30">
+    <div class="max-w-5xl mx-auto px-3 sm:px-4 py-1.5 flex items-center justify-between gap-2">
+      <div class="flex items-center gap-2 min-w-0">
+        <div class="w-6 h-6 rounded-lg bg-amber-500/15 border border-amber-400/30 flex items-center justify-center text-amber-400 shrink-0">
+          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 6v6l4 2m6-2a10 10 0 11-20 0 10 10 0 0120 0z" />
+          </svg>
+        </div>
+        <h1 class="text-sm font-bold tracking-tight text-white truncate">KeepFit Timer</h1>
+      </div>
+      <span class="text-[11px] text-slate-400 truncate">Google Keep Audio Coach</span>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main class="flex-1 max-w-5xl w-full mx-auto px-3 sm:px-4 py-2.5 sm:py-3 space-y-3">
+    <!-- Toast Banner -->
+    <div id="toastBanner" class="hidden rounded-xl border px-4 py-2.5 text-sm font-medium transition-all"></div>
+
+    <!-- Screen 1: Workout Picker (shown initially with nothing selected) -->
+    <section id="pickerView" aria-label="Select Workout" class="space-y-3">
+      <div class="flex items-center justify-between">
+        <div>
+          <h2 class="text-sm sm:text-base font-bold text-white">Choose a Workout</h2>
+          <p class="text-xs text-slate-400">Tap any Google Keep routine to open the 30-second hands-free timer</p>
+        </div>
+        <span id="workoutCountLabel" class="text-xs text-slate-400 shrink-0">5 workouts</span>
+      </div>
+      <div id="workoutSelector" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3"></div>
+    </section>
+
+    <!-- Screen 2: Active Player + Queue Layout (compact, fits on one screen at the top) -->
+    <div id="timerView" class="hidden space-y-2.5">
+      <div class="flex items-center justify-between gap-2">
+        <button id="backToWorkoutsBtn" type="button" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold border border-slate-700 transition flex items-center gap-1 shrink-0">
+          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7" />
+          </svg>
+          <span>All Workouts</span>
+        </button>
+        <span id="activeWorkoutHeaderName" class="text-xs font-semibold text-amber-300 truncate"></span>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-3.5 items-start">
+      <!-- Left: Compact Main Timer & Controls -->
+      <section class="lg:col-span-7 bg-slate-900/90 border border-slate-800 rounded-2xl p-3.5 sm:p-4 shadow-xl space-y-2.5">
+        <!-- Status Header -->
+        <div class="flex items-center justify-between gap-2">
+          <div class="flex items-center gap-2">
+            <span id="phaseBadge" class="px-2 py-0.5 rounded-full text-[11px] font-bold uppercase tracking-wider bg-amber-500/15 text-amber-300 border border-amber-500/30">
+              Ready
+            </span>
+            <span id="roundBadge" class="text-xs font-semibold text-slate-300 tabular-nums">
+              Round 1 of 5
+            </span>
+          </div>
+          <div class="flex items-center gap-2">
+            <span id="awakeBadge" class="hidden inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
+              <video id="noSleepVideo" muted playsinline loop preload="auto" width="14" height="14" class="w-3.5 h-3.5 rounded-full object-cover shrink-0" aria-hidden="true">
+                <source src="data:video/mp4;base64,AAAAIGZ0eXBpc29tAAACAGlzb21pc28yYXZjMW1wNDEAAAQZbW9vdgAAAGxtdmhkAAAAAAAAAAAAAAAAAAAD6AAAB9AAAQAAAQAAAAAAAAAAAAAAAAEAAAAAAAAAAAAAAAAAAAABAAAAAAAAAAAAAAAAAABAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAgAAA0N0cmFrAAAAXHRraGQAAAADAAAAAAAAAAAAAAABAAAAAAAAB9AAAAAAAAAAAAAAAAAAAAAAAAEAAAAAAAAAAAAAAAAAAAABAAAAAAAAAAAAAAAAAABAAAAAACAAAAAgAAAAAAAkZWR0cwAAABxlbHN0AAAAAAAAAAEAAAfQAAAIAAABAAAAAAK7bWRpYQAAACBtZGhkAAAAAAAAAAAAAAAAAAAoAAAAUABVxAAAAAAALWhkbHIAAAAAAAAAAHZpZGUAAAAAAAAAAAAAAABWaWRlb0hhbmRsZXIAAAACZm1pbmYAAAAUdm1oZAAAAAEAAAAAAAAAAAAAACRkaW5mAAAAHGRyZWYAAAAAAAAAAQAAAAx1cmwgAAAAAQAAAiZzdGJsAAAAvnN0c2QAAAAAAAAAAQAAAK5hdmMxAAAAAAAAAAEAAAAAAAAAAAAAAAAAAAAAACAAIABIAAAASAAAAAAAAAABFUxhdmM1OS4zNy4xMDAgbGlieDI2NAAAAAAAAAAAAAAAGP//AAAANGF2Y0MBZAAK/+EAF2dkAAqs2UlsBEAAAAMAQAAABQPEiWWAAQAGaOvjyyLA/fj4AAAAABBwYXNwAAAAAQAAAAEAAAAUYnRydAAAAAAAABRMAAAUTAAAABhzdHRzAAAAAAAAAAEAAAAUAAAEAAAAABRzdHNzAAAAAAAAAAEAAAABAAAAoGN0dHMAAAAAAAAAEgAAAAEAAAgAAAAAAQAAEAAAAAACAAAEAAAAAAEAABAAAAAAAgAABAAAAAABAAAUAAAAAAEAAAgAAAAAAQAAAAAAAAABAAAEAAAAAAEAABQAAAAAAQAACAAAAAABAAAAAAAAAAEAAAQAAAAAAQAADAAAAAABAAAEAAAAAAEAAAwAAAAAAQAABAAAAAABAAAIAAAAABxzdHNjAAAAAAAAAAEAAAABAAAAFAAAAAEAAABkc3RzegAAAAAAAAAAAAAAFAAAA0gAAABGAAAADAAAAAwAAAAiAAAADgAAAAwAAAAfAAAAGAAAAAwAAAAMAAAARwAAABoAAAAMAAAADAAAABIAAAAMAAAAIAAAAAwAAAAfAAAAFHN0Y28AAAAAAAAAAQAABEkAAABidWR0YQAAAFptZXRhAAAAAAAAACFoZGxyAAAAAAAAAABtZGlyYXBwbAAAAAAAAAAAAAAAAC1pbHN0AAAAJal0b28AAAAdZGF0YQAAAAEAAAAATGF2ZjU5LjI3LjEwMAAAAAhmcmVlAAAFG21kYXQAAAKuBgX//6rcRem95tlIt5Ys2CDZI+7veDI2NCAtIGNvcmUgMTY0IHIzMDk1IGJhZWU0MDAgLSBILjI2NC9NUEVHLTQgQVZDIGNvZGVjIC0gQ29weWxlZnQgMjAwMy0yMDIyIC0gaHR0cDovL3d3dy52aWRlb2xhbi5vcmcveDI2NC5odG1sIC0gb3B0aW9uczogY2FiYWM9MSByZWY9MyBkZWJsb2NrPTE6MDowIGFuYWx5c2U9MHgzOjB4MTEzIG1lPWhleCBzdWJtZT03IHBzeT0xIHBzeV9yZD0xLjAwOjAuMDAgbWl4ZWRfcmVmPTEgbWVfcmFuZ2U9MTYgY2hyb21hX21lPTEgdHJlbGxpcz0xIDh4OGRjdD0xIGNxbT0wIGRlYWR6b25lPTIxLDExIGZhc3RfcHNraXA9MSBjaHJvbWFfcXBfb2Zmc2V0PS0yIHRocmVhZHM9MSBsb29rYWhlYWRfdGhyZWFkcz0xIHNsaWNlZF90aHJlYWRzPTAgbnI9MCBkZWNpbWF0ZT0xIGludGVybGFjZWQ9MCBibHVyYXlfY29tcGF0PTAgY29uc3RyYWluZWRfaW50cmE9MCBiZnJhbWVzPTMgYl9weXJhbWlkPTIgYl9hZGFwdD0xIGJfYmlhcz0wIGRpcmVjdD0xIHdlaWdodGI9MSBvcGVuX2dvcD0wIHdlaWdodHA9MiBrZXlpbnQ9MjUwIGtleWludF9taW49MTAgc2NlbmVjdXQ9NDAgaW50cmFfcmVmcmVzaD0wIHJjX2xvb2thaGVhZD00MCByYz1jcmYgbWJ0cmVlPTEgY3JmPTIzLjAgcWNvbXA9MC42MCBxcG1pbj0wIHFwbWF4PTY5IHFwc3RlcD00IGlwX3JhdGlvPTEuNDAgYXE9MToxLjAwAIAAAACSZYiEAP+UA6P3S6XwKMV5rBakUh4V8xZKtIU0uSDEQVZv5xp2Dnl3PnhsAIvTDlkM8XcgHKjwL3IIpaG/v/WixehKoFWpZEJ78VQ5brNvOruGnhWB/Xsigoo4EZtKdCEbASQcBcW/VVJ+yyhRyj8RgbRAcFs2V7ySHtFJIrkYz7C9VtFWC693n27tzKRt/Z1k5usAAABCQZojY5YDGBDB8AQEGgCdX9bBhNo4cpkzMU2SIzl7pX2ojhCeLj5w8qZ9JbFFX0TTJmWCRXBhef1T6cVPqYZ4J76AAAAACEGeQXiI/6eBAAAACAGeYmpGf6+AAAAAHkGaZkuoQhBaIXBEVBEcA//SfraLwuucozzOWWyIeQAAAApBnoRFESxX6gS5AAAACAGepWpHf7CBAAAAG0GaqkuoQhBbIcRAnBaHAHYAmgMkCcFAD/8cMQAAABRBnshFFSxH/t4l/OgI9klEsqpuQAAAAAgBnud0Rn+vgAAAAAgBnulqRn+vgQAAAENBmu5LqEIQWyHLBcCaBAAICKAVkFwJACf/WXbbrwOHE4/f+PGaJOwIgw7riPYivli/gnlnAkXMYQQW2F8MOZEAOKYtAAAAFkGfDEUVLJ/+0DAfOskBjU8p0VXdLcAAAAAIAZ8rdER/p4EAAAAIAZ8tak3/ooEAAAAOQZswSahBbJlMFEy/mDEAAAAIAZ9Pakn/nYAAAAAcQZtSS+EIQpSFPBsCmBKA4APYBzwbArAUtf8k4AAAAAgBn3FqTf+igQAAABtBm3NL4QhDohzQFME4YAUwFYCvAUwVAIj/NSA=" type="video/mp4" />
+              </video>
+              <span>Screen Awake</span>
+            </span>
+            <span id="stepCounterBadge" class="text-xs text-slate-400 tabular-nums">
+              Step 1 of 9
+            </span>
+          </div>
+        </div>
+
+        <!-- Current Exercise / Rest Display (Condensed) -->
+        <div class="bg-slate-950/70 border border-slate-800/90 rounded-xl px-3.5 py-3 text-center space-y-1.5">
+          <p id="currentSubLabel" class="text-[10px] uppercase tracking-widest text-slate-400 font-semibold">Current Exercise</p>
+          <h3 id="currentTitle" class="text-lg sm:text-xl font-bold text-white leading-snug truncate">
+            5x rows
+          </h3>
+          <p id="currentCue" class="text-xs text-slate-300 max-w-md mx-auto line-clamp-2 min-h-[1rem]"></p>
+
+          <!-- Compact Timer Readout -->
+          <div class="pt-0.5">
+            <div id="timerDisplay" class="text-4xl sm:text-5xl font-black tracking-tight tabular-nums text-amber-400 leading-none">
+              00:30
+            </div>
+            <p id="timerModeHint" class="text-[11px] text-slate-400 mt-1">
+              Hands-free 30 seconds · Press Start
+            </p>
+          </div>
+
+          <!-- Progress Bar -->
+          <div class="w-full bg-slate-800 rounded-full h-1.5 overflow-hidden mt-2">
+            <div id="overallProgressBar" class="bg-amber-400 h-1.5 rounded-full transition-all duration-300" style="width: 0%"></div>
+          </div>
+        </div>
+
+        <!-- Up Next Preview (Compact) -->
+        <div class="flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-slate-800/50 border border-slate-700/60">
+          <div class="min-w-0 flex items-center gap-2">
+            <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400 shrink-0">Up Next:</span>
+            <span id="upNextText" class="text-xs sm:text-sm font-semibold text-slate-100 truncate">5x cleans</span>
+          </div>
+          <span id="totalElapsedLabel" class="text-[11px] font-mono text-slate-400 shrink-0 tabular-nums">Total 00:00</span>
+        </div>
+
+        <!-- Voice Coach Caption -->
+        <div class="flex items-center gap-2 px-3 py-1.5 rounded-lg bg-slate-950/60 border border-slate-800/80 text-[11px] text-slate-300">
+          <span id="voicePulseDot" class="w-2 h-2 rounded-full bg-slate-600 shrink-0"></span>
+          <span id="coachCaptionText" class="truncate">Ready — tap Start Workout</span>
+        </div>
+
+        <!-- Primary Controls (Always visible above the fold) -->
+        <div class="grid grid-cols-4 gap-2">
+          <button id="prevBtn" type="button" class="py-2.5 px-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 active:scale-[0.98] text-slate-200 font-semibold text-xs sm:text-sm border border-slate-700 transition flex items-center justify-center gap-1" title="Previous Step">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7" />
+            </svg>
+            <span>Prev</span>
+          </button>
+
+          <button id="playPauseBtn" type="button" class="col-span-2 py-2.5 px-3 rounded-xl bg-amber-500 hover:bg-amber-400 active:scale-[0.98] text-slate-950 font-extrabold text-sm sm:text-base transition flex items-center justify-center gap-1.5 shadow-lg shadow-amber-500/15">
+            <svg id="playIcon" class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24">
+              <path d="M8 5v14l11-7z" />
+            </svg>
+            <svg id="pauseIcon" class="w-4 h-4 hidden" fill="currentColor" viewBox="0 0 24 24">
+              <path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z" />
+            </svg>
+            <span id="playPauseLabel">Start Workout</span>
+          </button>
+
+          <button id="nextBtn" type="button" class="py-2.5 px-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 active:scale-[0.98] text-white font-semibold text-xs sm:text-sm transition flex items-center justify-center gap-1" title="Next Step">
+            <span>Next</span>
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" />
+            </svg>
+          </button>
+        </div>
+
+        <!-- Volume / Chime Boost Slider right below Start/Pause -->
+        <div class="flex items-center gap-3 px-3 py-2 rounded-xl bg-slate-950/60 border border-slate-800/80">
+          <label for="chimeVolumeInput" class="text-xs font-medium text-slate-300 shrink-0 flex items-center gap-1.5">
+            <svg class="w-3.5 h-3.5 text-amber-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M15.536 8.464a5 5 0 010 7.072M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z" />
+            </svg>
+            <span>Volume</span>
+          </label>
+          <input id="chimeVolumeInput" type="range" min="0.3" max="1.6" step="0.1" value="1.0" class="flex-1 accent-amber-400 cursor-pointer" />
+          <span id="chimeVolumeLabel" class="text-xs font-mono text-amber-300 w-10 text-right tabular-nums shrink-0">100%</span>
+        </div>
+
+        <!-- Compact Timing & Audio Settings -->
+        <div class="pt-2 border-t border-slate-800 space-y-2.5">
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div>
+              <label for="pacingModeSelect" class="block text-xs font-medium text-slate-400 mb-1">Pacing Mode</label>
+              <select id="pacingModeSelect" class="w-full rounded-lg bg-slate-950 border border-slate-700 px-2.5 py-2 text-xs sm:text-sm text-slate-100 focus:outline-none focus:border-amber-400">
+                <option value="auto">Hands-Free Timed Intervals</option>
+                <option value="manual">Manual Reps + Auto Rest</option>
+              </select>
+            </div>
+
+            <div id="workSecondsGroup">
+              <label for="workSecondsInput" class="block text-xs font-medium text-slate-400 mb-1">Work / Exercise (sec)</label>
+              <input id="workSecondsInput" type="number" min="5" max="600" step="5" value="30" class="w-full rounded-lg bg-slate-950 border border-slate-700 px-2.5 py-2 text-xs sm:text-sm text-slate-100 tabular-nums focus:outline-none focus:border-amber-400" />
+            </div>
+
+            <div>
+              <label for="restSecondsInput" class="block text-xs font-medium text-slate-400 mb-1">Round Rest (sec)</label>
+              <input id="restSecondsInput" type="number" min="0" max="600" step="15" value="150" class="w-full rounded-lg bg-slate-950 border border-slate-700 px-2.5 py-2 text-xs sm:text-sm text-slate-100 tabular-nums focus:outline-none focus:border-amber-400" />
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 items-end">
+            <div>
+              <label for="roundsInput" class="block text-xs font-medium text-slate-400 mb-1">Total Rounds</label>
+              <input id="roundsInput" type="number" min="1" max="20" value="5" class="w-full rounded-lg bg-slate-950 border border-slate-700 px-2.5 py-2 text-xs sm:text-sm text-slate-100 tabular-nums focus:outline-none focus:border-amber-400" />
+            </div>
+
+
+
+            <div class="hidden">
+              <select id="voiceSelect">
+                <option value="">System Default Voice</option>
+              </select>
+            </div>
+
+            <div class="flex items-center gap-2">
+              <button id="voiceToggleBtn" type="button" class="flex-1 py-2 px-3 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-semibold text-emerald-300 transition">
+                Voice: ON
+              </button>
+              <button id="beepToggleBtn" type="button" class="flex-1 py-2 px-3 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-semibold text-emerald-300 transition">
+                Beeps: ON
+              </button>
+              <button id="resetBtn" type="button" class="py-2 px-3 rounded-lg bg-slate-800 hover:bg-rose-950/60 border border-slate-700 hover:border-rose-700 text-xs font-semibold text-slate-300 hover:text-rose-200 transition">
+                Reset
+              </button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Right: Workout Steps Queue -->
+      <section class="lg:col-span-5 bg-slate-900/90 border border-slate-800 rounded-2xl p-5 shadow-xl flex flex-col max-h-[620px]">
+        <div class="flex items-center justify-between gap-2 pb-3 border-b border-slate-800">
+          <div>
+            <h3 id="queueWorkoutTitle" class="font-bold text-white text-base">Full-Body Kettlebell Workout</h3>
+            <p id="queueWorkoutMeta" class="text-xs text-slate-400 mt-0.5">9 exercises · 5 rounds · 2m 30s rest</p>
+          </div>
+          <button id="repeatCueBtn" type="button" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-medium text-slate-200 border border-slate-700 transition shrink-0">
+            Speak Step
+          </button>
+        </div>
+
+        <ol id="stepList" class="mt-3 space-y-2 overflow-y-auto pr-1 flex-1"></ol>
+      </section>
+      </div>
+    </div>
+  </main>
+
+  <!-- Bottom Action Bar (Test Earbuds & Paste Keep Note) -->
+  <footer class="border-t border-slate-800/80 bg-slate-950/90 py-2.5 px-3 sm:px-4">
+    <div class="max-w-5xl mx-auto flex items-center justify-between gap-2.5">
+      <button id="testAudioBtn" type="button" class="flex-1 sm:flex-none px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs sm:text-sm font-medium border border-slate-700 transition flex items-center justify-center gap-1.5">
+        <svg class="w-4 h-4 text-emerald-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M15.536 8.464a5 5 0 010 7.072m2.828-9.9a9 9 0 010 12.728M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z" />
+        </svg>
+        <span>Test Earbuds</span>
+      </button>
+      <button id="openImportBtn" type="button" class="flex-1 sm:flex-none px-3.5 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs sm:text-sm font-semibold transition flex items-center justify-center gap-1.5">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
+        </svg>
+        <span>Paste Keep Note</span>
+      </button>
+    </div>
+  </footer>
+
+  <!-- Paste from Google Keep Modal -->
+  <div id="importModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/80 backdrop-blur-sm p-4">
+    <div class="bg-slate-900 border border-slate-700 rounded-2xl max-w-lg w-full p-5 sm:p-6 shadow-2xl space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 class="text-lg font-bold text-white">Paste a Workout from Google Keep</h3>
+        <button id="closeImportBtn" type="button" class="text-slate-400 hover:text-white p-1 rounded-lg">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <p class="text-xs text-slate-400">
+        Copy any workout note from Google Keep and paste it below. Lines like <code class="text-amber-300">5x swings</code> or <code class="text-amber-300">Rest 2-3 minutes; repeat for 4 more rounds</code> are parsed automatically.
+      </p>
+
+      <div class="space-y-3">
+        <div>
+          <label for="importTitleInput" class="block text-xs font-medium text-slate-300 mb-1">Workout Title</label>
+          <input id="importTitleInput" type="text" placeholder="e.g. Morning Kettlebell Flow" class="w-full rounded-xl bg-slate-950 border border-slate-700 px-3 py-2 text-sm text-white focus:outline-none focus:border-amber-400" />
+        </div>
+        <div>
+          <label for="importBodyInput" class="block text-xs font-medium text-slate-300 mb-1">Workout Lines</label>
+          <textarea id="importBodyInput" rows="7" placeholder="5x deadlifts&#10;5x swings&#10;5x goblet squats&#10;Rest 2 minutes; repeat for 4 more rounds" class="w-full rounded-xl bg-slate-950 border border-slate-700 px-3 py-2 text-sm text-white focus:outline-none focus:border-amber-400"></textarea>
+        </div>
+      </div>
+
+      <div class="flex items-center justify-end gap-2.5 pt-2">
+        <button id="cancelImportBtn" type="button" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-sm font-medium transition">
+          Cancel
+        </button>
+        <button id="saveImportBtn" type="button" class="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 text-sm font-bold transition">
+          Add Workout
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // Pre-loaded workouts directly from the user's Google Keep notes
+    const DEFAULT_WORKOUTS = [
+      {
+        id: 'keep-full-body-kb',
+        title: 'Full-Body Kettlebell Workout',
+        sourceLabel: 'Keep · Pinned',
+        defaultMode: 'auto',
+        rounds: 5,
+        restSeconds: 150,
+        workSeconds: 30,
+        steps: [
+          { name: '5x rows', cue: 'Hinge at the hips and pull the kettlebell toward your ribcage.' },
+          { name: '5x cleans', cue: 'Snap the hips and rack the bell softly at your shoulder.' },
+          { name: '5x swings', cue: 'Explosive hip hinge, keep arms relaxed and core braced.' },
+          { name: '5x goblet squats', cue: 'Hold the bell at chest height, sit deep, drive through heels.' },
+          { name: '5x bicep curls', cue: 'Keep elbows pinned at your sides with controlled lowering.' },
+          { name: '5x tricep extensions', cue: 'Keep elbows pointed forward and extend cleanly overhead.' },
+          { name: '5x pullovers', cue: 'Brace your core and sweep the bell smoothly.' },
+          { name: '10x alternating halos', cue: 'Circle the bell tight around your head, 5 each direction.' },
+          { name: '10x pushups', cue: 'Strong plank line, chest to floor, press back up.' }
+        ]
+      },
+      {
+        id: 'keep-standing-kb-1',
+        title: 'Standing Kettlebell Workout 1',
+        sourceLabel: 'Keep · Nov 22',
+        defaultMode: 'auto',
+        rounds: 5,
+        restSeconds: 150,
+        workSeconds: 30,
+        steps: [
+          { name: '5x deadlifts', cue: 'Push hips back, flat spine, stand tall and squeeze glutes.' },
+          { name: '5x swings', cue: 'Drive through the hips and float the bell to chest height.' },
+          { name: '5x cleans', cue: 'Pull close to the body and catch in the rack position.' },
+          { name: '5x rack squats', cue: 'Keep elbows tucked and torso upright as you squat.' },
+          { name: '5x push presses', cue: 'Quick leg dip and drive overhead.' },
+          { name: '5x upright rows', cue: 'Lead with elbows up to collarbone height.' },
+          { name: '5x around-the-worlds', cue: 'Pass the bell smoothly around your waist.' },
+          { name: '10x alternating halos', cue: 'Keep ribs down and circle around the head.' },
+          { name: '10x standing woodchoppers / rotations', cue: 'Rotate through the core with control.' }
+        ]
+      },
+      {
+        id: 'keep-standing-kb-2',
+        title: 'Standing Kettlebell Workout 2',
+        sourceLabel: 'Keep · Nov 22',
+        defaultMode: 'auto',
+        rounds: 5,
+        restSeconds: 150,
+        workSeconds: 30,
+        steps: [
+          { name: '5x high pulls', cue: 'Explosive hip drive, pull elbow back and high.' },
+          { name: '5x snatches', cue: 'Punch through at the top for a smooth lockout.' },
+          { name: '5x reverse lunges', cue: 'Step back softly and drive up through the front heel.' },
+          { name: '5x goblet squats', cue: 'Chest tall, knees tracking over toes.' },
+          { name: '5x overhead presses', cue: 'Squeeze glutes and core, press straight overhead.' },
+          { name: '5x bicep curls', cue: 'Smooth curl with zero lower-back sway.' },
+          { name: '5x figure eights', cue: 'Hinge slightly and weave the bell between your legs.' },
+          { name: '10x standing overhead tricep extensions', cue: 'Keep elbows narrow and brace your abs.' },
+          { name: '10x standing side bends', cue: 'Bend laterally with control, feel the obliques.' }
+        ]
+      },
+      {
+        id: 'keep-dumbbell-circuit',
+        title: 'Dumbell Circut (15-Min)',
+        sourceLabel: 'Keep · Jul 2',
+        defaultMode: 'auto',
+        rounds: 3,
+        restSeconds: 60,
+        workSeconds: 30,
+        steps: [
+          { name: 'Warm-up: Light arm circles & walking', cue: '5-minute warm-up from your Keep note before lifting.', isWarmup: true, durationSeconds: 300 },
+          { name: '10-12x Goblet Squat', cue: 'Hold one dumbbell vertically at chest height. Sit back as if into a chair, then stand up.' },
+          { name: '10-12x Dumbbell Bench/Floor Press', cue: 'Lie flat on your back and press the weights straight up over your chest.' },
+          { name: '10-12x One-Arm Dumbbell Row', cue: 'Place one knee and hand on a bench for support. Pull the dumbbell up toward your hip.' },
+          { name: '10-12x Dumbbell Deadlift', cue: 'Push your hips back and lower weights to your shins while keeping your back flat.' },
+          { name: '10-12x Dumbbell Overhead Press', cue: 'Press the dumbbells up to shoulder height, then gently extend them overhead.' },
+          { name: '10-12x Alternating Bicep Curls', cue: 'Keep your chest up and rotate your palms slightly inward as you curl.' }
+        ]
+      },
+      {
+        id: 'keep-mobility',
+        title: 'Mobility Routine',
+        sourceLabel: 'Keep · Apr 18',
+        defaultMode: 'auto',
+        rounds: 2,
+        restSeconds: 45,
+        workSeconds: 30,
+        steps: [
+          { name: 'Deep Squat Hold', cue: 'Restore hips, ankles, and knees. Breathe steadily into the bottom position.' },
+          { name: 'Active Dead Hang', cue: 'Shoulder and spine decompression, build grip strength.' },
+          { name: 'Bear Crawl', cue: 'Core stability and brain coordination. Keep knees hovering low.' },
+          { name: 'Glute Bridge Hold', cue: 'Reverse sitting posture and activate glutes.' },
+          { name: 'Single-Leg Balance', cue: 'Fall prevention and neurological longevity. Switch legs halfway.' }
+        ]
+      }
+    ];
+
+    const STORAGE_KEY = 'keepfit_custom_workouts_v1';
+
+    let workouts = [...DEFAULT_WORKOUTS];
+    try {
+      const saved = localStorage.getItem(STORAGE_KEY);
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        if (Array.isArray(parsed)) {
+          workouts = [...DEFAULT_WORKOUTS, ...parsed];
+        }
+      }
+    } catch (e) {
+      // Ignore storage restrictions
+    }
+
+    // App State
+    const state = {
+      view: 'picker', // 'picker' | 'timer'
+      selectedWorkoutId: null,
+      pacingMode: 'auto', // 'auto' | 'manual'
+      rounds: 5,
+      workSeconds: 30,
+      restSeconds: 150,
+      currentRound: 1,
+      currentStepIndex: 0,
+      phase: 'idle', // 'idle' | 'work' | 'rest' | 'done'
+      isRunning: false,
+      stepSecondsRemaining: 30,
+      stepSecondsElapsed: 0,
+      totalSecondsElapsed: 0,
+      voiceEnabled: true,
+      beepEnabled: true,
+      chimeVolume: 1.0,
+      selectedVoiceURI: '',
+      intervalId: null,
+      wakeLock: null
+    };
+
+    // Energetic Workout-Video Web Audio Engine (Compressor + Layered Synth + Punch)
+    let audioCtx = null;
+    let masterGain = null;
+    let masterCompressor = null;
+
+    function getAudioCtx() {
+      if (!audioCtx) {
+        const Ctx = window.AudioContext || window.webkitAudioContext;
+        if (Ctx) {
+          audioCtx = new Ctx();
+          masterCompressor = audioCtx.createDynamicsCompressor();
+          masterCompressor.threshold.setValueAtTime(-14, audioCtx.currentTime);
+          masterCompressor.knee.setValueAtTime(18, audioCtx.currentTime);
+          masterCompressor.ratio.setValueAtTime(6, audioCtx.currentTime);
+          masterCompressor.attack.setValueAtTime(0.003, audioCtx.currentTime);
+          masterCompressor.release.setValueAtTime(0.15, audioCtx.currentTime);
+
+          masterGain = audioCtx.createGain();
+          masterGain.gain.setValueAtTime(state.chimeVolume, audioCtx.currentTime);
+
+          masterCompressor.connect(masterGain);
+          masterGain.connect(audioCtx.destination);
+        }
+      }
+      if (audioCtx && audioCtx.state === 'suspended') {
+        audioCtx.resume().catch(() => {});
+      }
+      if (masterGain && audioCtx) {
+        masterGain.gain.setValueAtTime(state.chimeVolume, audioCtx.currentTime);
+      }
+      return audioCtx;
+    }
+
+    function triggerSynthHit(freq, delaySec = 0, duration = 0.24, punch = true, warm = true) {
+      if (!state.beepEnabled) return;
+      try {
+        const ctx = getAudioCtx();
+        if (!ctx || !masterCompressor) return;
+        const startAt = ctx.currentTime + delaySec;
+
+        // Deep, warm, athletic synth blend (fundamental + sub-octave warmth)
+        const osc1 = ctx.createOscillator();
+        const osc2 = ctx.createOscillator();
+        const filter = ctx.createBiquadFilter();
+        const gain = ctx.createGain();
+
+        osc1.type = warm ? 'triangle' : 'sawtooth';
+        osc1.frequency.setValueAtTime(freq, startAt);
+
+        // Sub-octave layer for rich, deep earbud presence
+        osc2.type = 'sine';
+        osc2.frequency.setValueAtTime(freq * 0.5, startAt);
+
+        filter.type = 'lowpass';
+        filter.frequency.setValueAtTime(Math.min(1400, freq * 3.2), startAt);
+        filter.frequency.exponentialRampToValueAtTime(Math.max(240, freq * 1.1), startAt + duration);
+
+        gain.gain.setValueAtTime(0.001, startAt);
+        gain.gain.linearRampToValueAtTime(0.75, startAt + 0.015);
+        gain.gain.exponentialRampToValueAtTime(0.001, startAt + duration);
+
+        const osc2Gain = ctx.createGain();
+        osc2Gain.gain.setValueAtTime(0.55, startAt);
+
+        osc1.connect(filter);
+        osc2.connect(osc2Gain);
+        osc2Gain.connect(filter);
+        filter.connect(gain);
+        gain.connect(masterCompressor);
+
+        osc1.start(startAt);
+        osc2.start(startAt);
+        osc1.stop(startAt + duration + 0.02);
+        osc2.stop(startAt + duration + 0.02);
+
+        // Deep low-end thump for workout energy
+        if (punch) {
+          const kickOsc = ctx.createOscillator();
+          const kickGain = ctx.createGain();
+          kickOsc.type = 'sine';
+          kickOsc.frequency.setValueAtTime(125, startAt);
+          kickOsc.frequency.exponentialRampToValueAtTime(42, startAt + 0.11);
+          kickGain.gain.setValueAtTime(0.8, startAt);
+          kickGain.gain.exponentialRampToValueAtTime(0.001, startAt + 0.13);
+          kickOsc.connect(kickGain);
+          kickGain.connect(masterCompressor);
+          kickOsc.start(startAt);
+          kickOsc.stop(startAt + 0.14);
+        }
+      } catch (e) {}
+    }
+
+    function triggerClockTick() {
+      if (!state.beepEnabled) return;
+      try {
+        const ctx = getAudioCtx();
+        if (!ctx || !masterCompressor) return;
+        const now = ctx.currentTime;
+
+        // Warm, bassy woodblock-style tick (zero harsh/tinny highs)
+        const lp = ctx.createBiquadFilter();
+        lp.type = 'lowpass';
+        lp.frequency.setValueAtTime(620, now);
+
+        const tickOsc = ctx.createOscillator();
+        const tickGain = ctx.createGain();
+        tickOsc.type = 'sine';
+        tickOsc.frequency.setValueAtTime(260, now);
+        tickOsc.frequency.exponentialRampToValueAtTime(105, now + 0.055);
+
+        tickGain.gain.setValueAtTime(0.001, now);
+        tickGain.gain.linearRampToValueAtTime(0.55, now + 0.006);
+        tickGain.gain.exponentialRampToValueAtTime(0.001, now + 0.065);
+
+        tickOsc.connect(lp);
+        lp.connect(tickGain);
+        tickGain.connect(masterCompressor);
+        tickOsc.start(now);
+        tickOsc.stop(now + 0.07);
+      } catch (e) {}
+    }
+
+    function playCueSound(kind) {
+      if (!state.beepEnabled) return;
+      switch (kind) {
+        case 'start':
+          // Slightly higher, crisp rising power fanfare (D4 -> F#4 -> A4 -> D5)
+          triggerSynthHit(293.66, 0.00, 0.17, true, true);
+          triggerSynthHit(369.99, 0.12, 0.17, false, true);
+          triggerSynthHit(440.00, 0.24, 0.19, false, true);
+          triggerSynthHit(587.33, 0.36, 0.40, true, true);
+          break;
+        case 'next':
+          // Crisp, energetic mid-range double-chime (E4 -> A4)
+          triggerSynthHit(329.63, 0.00, 0.15, true, true);
+          triggerSynthHit(440.00, 0.11, 0.26, false, true);
+          break;
+        case 'prev':
+          triggerSynthHit(369.99, 0.00, 0.14, true, true);
+          triggerSynthHit(277.18, 0.10, 0.19, false, true);
+          break;
+        case 'countdown':
+          // Deep, resonant 5-second countdown pulse (220Hz)
+          triggerSynthHit(220.00, 0.00, 0.16, true, true);
+          break;
+        case 'warning':
+          // Clear mid-warm attention double-pulse (30s / 10s left)
+          triggerSynthHit(392.00, 0.00, 0.14, true, true);
+          triggerSynthHit(392.00, 0.17, 0.22, true, true);
+          break;
+        case 'rest':
+          // Smooth cool-down descending two-tone
+          triggerSynthHit(392.00, 0.00, 0.22, true, true);
+          triggerSynthHit(277.18, 0.16, 0.34, false, true);
+          break;
+        case 'pause':
+          triggerSynthHit(246.94, 0.00, 0.18, false, true);
+          break;
+        case 'done':
+          // Energetic mid-range celebratory victory chord progression
+          triggerSynthHit(293.66, 0.00, 0.20, true, true);
+          triggerSynthHit(369.99, 0.11, 0.20, false, true);
+          triggerSynthHit(440.00, 0.22, 0.20, false, true);
+          triggerSynthHit(587.33, 0.33, 0.45, true, true);
+          triggerSynthHit(739.99, 0.45, 0.55, false, true);
+          break;
+      }
+    }
+
+    // Speech Synthesis for earbuds
+    function populateVoices() {
+      const select = document.getElementById('voiceSelect');
+      if (!('speechSynthesis' in window)) return;
+      const voices = window.speechSynthesis.getVoices();
+      if (!voices.length) return;
+      const prev = state.selectedVoiceURI || select.value;
+      select.innerHTML = '<option value="">System Default Voice</option>';
+      voices
+        .filter((v) => v.lang && v.lang.startsWith('en'))
+        .concat(voices.filter((v) => !v.lang || !v.lang.startsWith('en')))
+        .forEach((v) => {
+          const opt = document.createElement('option');
+          opt.value = v.voiceURI;
+          opt.textContent = `${v.name} (${v.lang})`;
+          select.appendChild(opt);
+        });
+      if (prev) select.value = prev;
+    }
+
+    if ('speechSynthesis' in window) {
+      populateVoices();
+      window.speechSynthesis.onvoiceschanged = populateVoices;
+    }
+
+    let activeUtterance = null;
+    let speakTimeoutId = null;
+
+    function setCoachCaption(text, speaking = false) {
+      const cap = document.getElementById('coachCaptionText');
+      const dot = document.getElementById('voicePulseDot');
+      if (cap) cap.textContent = text;
+      if (dot) {
+        dot.className = speaking
+          ? 'w-2 h-2 rounded-full bg-emerald-400 animate-pulse shrink-0'
+          : 'w-2 h-2 rounded-full bg-slate-600 shrink-0';
+      }
+    }
+
+    function unlockSpeech() {
+      if (!('speechSynthesis' in window)) return;
+      try {
+        if (window.speechSynthesis.paused) window.speechSynthesis.resume();
+      } catch (e) {}
+    }
+
+    function speak(text, priority = true) {
+      if (!text) return;
+      setCoachCaption(text, state.voiceEnabled);
+      if (!state.voiceEnabled) return;
+      if (!('speechSynthesis' in window) || typeof SpeechSynthesisUtterance === 'undefined') {
+        setCoachCaption(text + '  (Audio chime mode)', false);
+        return;
+      }
+      try {
+        clearTimeout(speakTimeoutId);
+        if (window.speechSynthesis.paused) {
+          window.speechSynthesis.resume();
+        }
+        const wasBusy = window.speechSynthesis.speaking || window.speechSynthesis.pending;
+        if (priority && wasBusy) {
+          window.speechSynthesis.cancel();
+        }
+
+        const runSpeak = () => {
+          try {
+            const utter = new SpeechSynthesisUtterance(text);
+            utter.rate = 1.0;
+            utter.pitch = 1.0;
+            utter.volume = 1.0;
+            const voices = window.speechSynthesis.getVoices();
+            if (state.selectedVoiceURI) {
+              const match = voices.find((v) => v.voiceURI === state.selectedVoiceURI);
+              if (match) utter.voice = match;
+            } else if (voices.length) {
+              const enVoice = voices.find((v) => v.lang && v.lang.startsWith('en') && v.localService) ||
+                              voices.find((v) => v.lang && v.lang.startsWith('en'));
+              if (enVoice) utter.voice = enVoice;
+            }
+            utter.onstart = () => setCoachCaption(text, true);
+            utter.onend = () => {
+              activeUtterance = null;
+              setCoachCaption(text, false);
+            };
+            utter.onerror = (ev) => {
+              activeUtterance = null;
+              setCoachCaption(text, false);
+              if (ev && ev.error && ev.error !== 'interrupted' && ev.error !== 'canceled') {
+                showToast('Browser blocked speech (' + ev.error + '). Try opening the app in a new tab or checking device volume.', 'warn');
+              }
+            };
+            // Keep strong reference so Chrome does not GC mid-speech
+            activeUtterance = utter;
+            window.speechSynthesis.speak(utter);
+          } catch (err) {
+            setCoachCaption(text, false);
+          }
+        };
+
+        // Delay slightly only after cancel() so Chrome/Safari does not drop the new utterance
+        if (priority && wasBusy) {
+          speakTimeoutId = setTimeout(runSpeak, 65);
+        } else {
+          runSpeak();
+        }
+      } catch (e) {
+        setCoachCaption(text, false);
+      }
+    }
+
+    function updateAwakeBadge(active) {
+      const badge = document.getElementById('awakeBadge');
+      if (badge) badge.classList.toggle('hidden', !active);
+    }
+
+    async function requestWakeLock() {
+      let active = false;
+      // 1. Standard Screen Wake Lock API (works on https://)
+      try {
+        if ('wakeLock' in navigator && !state.wakeLock) {
+          state.wakeLock = await navigator.wakeLock.request('screen');
+          state.wakeLock.addEventListener('release', () => {
+            state.wakeLock = null;
+          });
+          active = true;
+        } else if (state.wakeLock) {
+          active = true;
+        }
+      } catch (e) {}
+
+      // 2. Visible looping pulsing-dot video (keeps screen awake even on file:// URLs!)
+      updateAwakeBadge(true);
+      try {
+        const vid = document.getElementById('noSleepVideo');
+        if (vid) {
+          const p = vid.play();
+          if (p && typeof p.then === 'function') {
+            p.catch(() => updateAwakeBadge(active));
+          }
+        }
+      } catch (e) {
+        updateAwakeBadge(active);
+      }
+    }
+
+    function releaseWakeLock() {
+      try {
+        if (state.wakeLock) {
+          state.wakeLock.release();
+          state.wakeLock = null;
+        }
+      } catch (e) {}
+      try {
+        const vid = document.getElementById('noSleepVideo');
+        if (vid && !vid.paused) {
+          vid.pause();
+        }
+      } catch (e) {}
+      updateAwakeBadge(false);
+    }
+
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible' && state.isRunning) {
+        requestWakeLock();
+      }
+    });
+
+    function getActiveWorkout() {
+      return workouts.find((w) => w.id === state.selectedWorkoutId) || workouts[0];
+    }
+
+    function getStepDuration(step) {
+      if (step && typeof step.durationSeconds === 'number' && step.durationSeconds > 0) {
+        return step.durationSeconds;
+      }
+      return state.workSeconds;
+    }
+
+    function formatTime(sec) {
+      const s = Math.max(0, Math.floor(sec));
+      const m = Math.floor(s / 60);
+      const r = s % 60;
+      return `${String(m).padStart(2, '0')}:${String(r).padStart(2, '0')}`;
+    }
+
+    function formatSpokenDuration(sec) {
+      const m = Math.floor(sec / 60);
+      const r = sec % 60;
+      if (m > 0 && r > 0) return `${m} minute${m > 1 ? 's' : ''} and ${r} seconds`;
+      if (m > 0) return `${m} minute${m > 1 ? 's' : ''}`;
+      return `${r} seconds`;
+    }
+
+    function showToast(msg, tone = 'info') {
+      const el = document.getElementById('toastBanner');
+      el.textContent = msg;
+      el.className = 'rounded-xl border px-4 py-2.5 text-sm font-medium transition-all ';
+      if (tone === 'success') {
+        el.className += 'bg-emerald-950/70 border-emerald-700/60 text-emerald-200';
+      } else if (tone === 'warn') {
+        el.className += 'bg-amber-950/70 border-amber-700/60 text-amber-200';
+      } else {
+        el.className += 'bg-slate-800 border-slate-700 text-slate-200';
+      }
+      el.classList.remove('hidden');
+      clearTimeout(el._hideTimer);
+      el._hideTimer = setTimeout(() => el.classList.add('hidden'), 3500);
+    }
+
+    function stopTicker() {
+      if (state.intervalId !== null) {
+        clearInterval(state.intervalId);
+        state.intervalId = null;
+      }
+    }
+
+    function showPickerView() {
+      stopTicker();
+      releaseWakeLock();
+      if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+      state.view = 'picker';
+      state.selectedWorkoutId = null;
+      state.isRunning = false;
+      state.phase = 'idle';
+      render();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function selectWorkout(workoutId) {
+      stopTicker();
+      releaseWakeLock();
+      const w = workouts.find((item) => item.id === workoutId) || workouts[0];
+      state.view = 'timer';
+      state.selectedWorkoutId = w.id;
+      state.pacingMode = 'auto';
+      state.rounds = w.rounds;
+      state.workSeconds = w.workSeconds || 30;
+      state.restSeconds = w.restSeconds;
+      state.currentRound = 1;
+      state.currentStepIndex = 0;
+      state.phase = 'idle';
+      state.isRunning = false;
+      state.stepSecondsRemaining = getStepDuration(w.steps[0]);
+      state.stepSecondsElapsed = 0;
+      state.totalSecondsElapsed = 0;
+      if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+      setCoachCaption('Ready — tap Start Workout for 30-second hands-free intervals', false);
+      syncInputsFromState();
+      render();
+      window.scrollTo({ top: 0, behavior: 'instant' });
+    }
+
+    function syncInputsFromState() {
+      document.getElementById('pacingModeSelect').value = state.pacingMode;
+      document.getElementById('workSecondsInput').value = state.workSeconds;
+      document.getElementById('restSecondsInput').value = state.restSeconds;
+      document.getElementById('roundsInput').value = state.rounds;
+      document.getElementById('workSecondsGroup').classList.toggle('opacity-50', state.pacingMode === 'manual');
+    }
+
+    function announceCurrentStep() {
+      const w = getActiveWorkout();
+      if (state.phase === 'rest') {
+        speak(`Rest for ${formatSpokenDuration(state.restSeconds)}.`);
+      } else if (state.phase === 'done') {
+        speak('Workout complete! Great job.');
+      } else {
+        const step = w.steps[state.currentStepIndex];
+        speak(`${step.name}. ${step.cue || ''}`);
+      }
+    }
+
+    function startOrResume() {
+      getAudioCtx();
+      unlockSpeech();
+      requestWakeLock();
+      const w = getActiveWorkout();
+      if (state.phase === 'done') {
+        resetWorkout();
+      }
+      if (state.phase === 'idle') {
+        state.phase = 'work';
+        state.stepSecondsRemaining = getStepDuration(w.steps[0]);
+        state.stepSecondsElapsed = 0;
+        playCueSound('start');
+        speak(`${w.steps[0].name}. ${w.steps[0].cue || ''}`);
+      } else {
+        playCueSound('next');
+      }
+      state.isRunning = true;
+      startTicker();
+      render();
+    }
+
+    function pauseWorkout() {
+      state.isRunning = false;
+      stopTicker();
+      releaseWakeLock();
+      playCueSound('pause');
+      if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+      setCoachCaption('Workout paused', false);
+      render();
+    }
+
+    function resetWorkout() {
+      stopTicker();
+      releaseWakeLock();
+      if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+      state.currentRound = 1;
+      state.currentStepIndex = 0;
+      state.phase = 'idle';
+      state.isRunning = false;
+      state.stepSecondsRemaining = getStepDuration(getActiveWorkout().steps[0]);
+      state.stepSecondsElapsed = 0;
+      state.totalSecondsElapsed = 0;
+      render();
+    }
+
+    function advanceStep(fromAuto = false) {
+      const w = getActiveWorkout();
+      if (state.phase === 'done') return;
+
+      if (state.phase === 'idle') {
+        startOrResume();
+        return;
+      }
+
+      if (state.phase === 'rest') {
+        // Move to next round
+        state.currentRound += 1;
+        state.currentStepIndex = 0;
+        state.phase = 'work';
+        state.stepSecondsRemaining = getStepDuration(w.steps[0]);
+        state.stepSecondsElapsed = 0;
+        playCueSound('start');
+        announceCurrentStep();
+        render();
+        return;
+      }
+
+      // Currently in 'work'
+      if (state.currentStepIndex < w.steps.length - 1) {
+        state.currentStepIndex += 1;
+        state.stepSecondsRemaining = getStepDuration(w.steps[state.currentStepIndex]);
+        state.stepSecondsElapsed = 0;
+        playCueSound('next');
+        announceCurrentStep();
+      } else if (state.currentRound < state.rounds) {
+        if (state.restSeconds > 0) {
+          state.phase = 'rest';
+          state.stepSecondsRemaining = state.restSeconds;
+          state.stepSecondsElapsed = 0;
+          playCueSound('rest');
+          announceCurrentStep();
+        } else {
+          state.currentRound += 1;
+          state.currentStepIndex = 0;
+          state.phase = 'work';
+          state.stepSecondsRemaining = getStepDuration(w.steps[0]);
+          state.stepSecondsElapsed = 0;
+          playCueSound('next');
+          announceCurrentStep();
+        }
+      } else {
+        // Finished all rounds
+        state.phase = 'done';
+        state.isRunning = false;
+        stopTicker();
+        releaseWakeLock();
+        playCueSound('done');
+        announceCurrentStep();
+      }
+      render();
+    }
+
+    function prevStep() {
+      const w = getActiveWorkout();
+      if (state.phase === 'idle') return;
+      if (state.phase === 'done') {
+        state.phase = 'work';
+        state.currentRound = state.rounds;
+        state.currentStepIndex = w.steps.length - 1;
+      } else if (state.phase === 'rest') {
+        state.phase = 'work';
+        state.currentStepIndex = w.steps.length - 1;
+      } else if (state.currentStepIndex > 0) {
+        state.currentStepIndex -= 1;
+      } else if (state.currentRound > 1) {
+        state.currentRound -= 1;
+        state.currentStepIndex = w.steps.length - 1;
+      }
+      state.stepSecondsRemaining = getStepDuration(w.steps[state.currentStepIndex]);
+      state.stepSecondsElapsed = 0;
+      playCueSound('prev');
+      announceCurrentStep();
+      render();
+    }
+
+    function startTicker() {
+      stopTicker();
+      state.intervalId = setInterval(() => {
+        if (!state.isRunning) return;
+        state.totalSecondsElapsed += 1;
+
+        if (state.phase === 'rest') {
+          state.stepSecondsRemaining -= 1;
+          if (state.stepSecondsRemaining === 30) {
+            playCueSound('warning');
+            speak('30 seconds of rest left.');
+          } else if (state.stepSecondsRemaining === 10) {
+            const w = getActiveWorkout();
+            playCueSound('warning');
+            speak(`10 seconds. Next: ${w.steps[0].name}.`);
+          } else if (state.stepSecondsRemaining > 0 && state.stepSecondsRemaining <= 5) {
+            playCueSound('countdown');
+          }
+          if (state.stepSecondsRemaining <= 0) {
+            advanceStep(true);
+            return;
+          }
+        } else if (state.phase === 'work') {
+          if (state.pacingMode === 'auto') {
+            state.stepSecondsRemaining -= 1;
+            const w = getActiveWorkout();
+            const curDur = getStepDuration(w.steps[state.currentStepIndex]);
+            if (state.stepSecondsRemaining === Math.floor(curDur / 2) && curDur >= 20) {
+              const nextStep = w.steps[state.currentStepIndex + 1];
+              if (nextStep) {
+                speak(`Next: ${nextStep.name}.`);
+              } else if (state.currentRound < state.rounds) {
+                if (state.restSeconds > 0) {
+                  speak(`Next: Rest for ${formatSpokenDuration(state.restSeconds)}.`);
+                } else {
+                  speak(`Next: ${w.steps[0].name}.`);
+                }
+              } else {
+                speak('Final exercise.');
+              }
+            } else if (state.stepSecondsRemaining > 0 && state.stepSecondsRemaining <= 5) {
+              playCueSound('countdown');
+            }
+            if (state.stepSecondsRemaining <= 0) {
+              advanceStep(true);
+              return;
+            }
+          } else {
+            state.stepSecondsElapsed += 1;
+          }
+        }
+        renderTimerNumbersOnly();
+      }, 1000);
+    }
+
+    function renderTimerNumbersOnly() {
+      const timerEl = document.getElementById('timerDisplay');
+      const totalEl = document.getElementById('totalElapsedLabel');
+      if (state.phase === 'rest' || state.pacingMode === 'auto') {
+        timerEl.textContent = formatTime(state.stepSecondsRemaining);
+      } else {
+        timerEl.textContent = formatTime(state.stepSecondsElapsed);
+      }
+      totalEl.textContent = `Total ${formatTime(state.totalSecondsElapsed)}`;
+    }
+
+    function render() {
+      const pickerEl = document.getElementById('pickerView');
+      const timerEl = document.getElementById('timerView');
+      const showTimer = state.view === 'timer' && state.selectedWorkoutId !== null;
+      pickerEl.classList.toggle('hidden', showTimer);
+      timerEl.classList.toggle('hidden', !showTimer);
+
+      // Workout Selector Cards
+      const selector = document.getElementById('workoutSelector');
+      selector.innerHTML = '';
+      document.getElementById('workoutCountLabel').textContent = `${workouts.length} workout${workouts.length === 1 ? '' : 's'}`;
+      workouts.forEach((item) => {
+        const active = item.id === state.selectedWorkoutId;
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = `text-left rounded-xl p-3.5 border transition ${
+          active
+            ? 'bg-amber-500/10 border-amber-400/70 shadow-md shadow-amber-500/10'
+            : 'bg-slate-900/70 border-slate-800 hover:border-slate-700 hover:bg-slate-800/70'
+        }`;
+        btn.innerHTML = `
+          <div class="flex items-start justify-between gap-2">
+            <span class="font-bold text-sm ${active ? 'text-amber-300' : 'text-white'} line-clamp-1">${escapeHtml(item.title)}</span>
+            <span class="text-[10px] font-semibold px-2 py-0.5 rounded-full shrink-0 ${
+              active ? 'bg-amber-400/20 text-amber-300' : 'bg-slate-800 text-slate-400'
+            }">${escapeHtml(item.sourceLabel || 'Keep')}</span>
+          </div>
+          <p class="text-xs text-slate-400 mt-1">${item.steps.length} steps · ${item.rounds} rounds · ${formatSpokenDuration(item.restSeconds)} rest</p>
+        `;
+        btn.addEventListener('click', () => selectWorkout(item.id));
+        selector.appendChild(btn);
+      });
+
+      if (!showTimer) return;
+      const w = getActiveWorkout();
+      document.getElementById('activeWorkoutHeaderName').textContent = w.title;
+
+      // Badges & Status
+      const phaseBadge = document.getElementById('phaseBadge');
+      const currentSubLabel = document.getElementById('currentSubLabel');
+      const currentTitle = document.getElementById('currentTitle');
+      const currentCue = document.getElementById('currentCue');
+      const timerDisplay = document.getElementById('timerDisplay');
+      const timerModeHint = document.getElementById('timerModeHint');
+      const upNextText = document.getElementById('upNextText');
+
+      document.getElementById('roundBadge').textContent = `Round ${state.currentRound} of ${state.rounds}`;
+      document.getElementById('stepCounterBadge').textContent = `Step ${state.currentStepIndex + 1} of ${w.steps.length}`;
+
+      if (state.phase === 'idle') {
+        phaseBadge.textContent = 'Ready';
+        phaseBadge.className = 'px-2.5 py-1 rounded-full text-xs font-bold uppercase tracking-wider bg-slate-800 text-slate-300 border border-slate-700';
+        currentSubLabel.textContent = 'First Exercise';
+        currentTitle.textContent = w.steps[0].name;
+        currentCue.textContent = w.steps[0].cue || '';
+        timerDisplay.className = 'text-4xl sm:text-5xl font-black tracking-tight tabular-nums leading-none text-amber-400';
+        const firstDur = getStepDuration(w.steps[0]);
+        timerDisplay.textContent = state.pacingMode === 'auto' ? formatTime(firstDur) : '00:00';
+        timerModeHint.textContent = state.pacingMode === 'auto'
+          ? `Hands-free ${formatSpokenDuration(firstDur)} interval · Press Start`
+          : 'Manual rep mode · Press Start, then tap Next after each set';
+      } else if (state.phase === 'rest') {
+        phaseBadge.textContent = state.isRunning ? 'Resting' : 'Rest Paused';
+        phaseBadge.className = 'px-2.5 py-1 rounded-full text-xs font-bold uppercase tracking-wider bg-sky-500/15 text-sky-300 border border-sky-500/30';
+        currentSubLabel.textContent = 'Recovery';
+        currentTitle.textContent = `Rest Before Round ${state.currentRound + 1}`;
+        currentCue.textContent = 'Catch your breath, shake it out, and listen for the 10-second warning.';
+        timerDisplay.className = 'text-4xl sm:text-5xl font-black tracking-tight tabular-nums leading-none text-sky-400';
+        timerDisplay.textContent = formatTime(state.stepSecondsRemaining);
+        timerModeHint.textContent = 'Auto-advances when rest hits 00:00 (or tap Next to skip)';
+      } else if (state.phase === 'done') {
+        phaseBadge.textContent = 'Completed';
+        phaseBadge.className = 'px-2.5 py-1 rounded-full text-xs font-bold uppercase tracking-wider bg-emerald-500/20 text-emerald-300 border border-emerald-500/40';
+        currentSubLabel.textContent = 'Session Complete';
+        currentTitle.textContent = 'Workout Finished!';
+        currentCue.textContent = `You completed all ${state.rounds} rounds of ${w.title}.`;
+        timerDisplay.className = 'text-4xl sm:text-5xl font-black tracking-tight tabular-nums leading-none text-emerald-400';
+        timerDisplay.textContent = formatTime(state.totalSecondsElapsed);
+        timerModeHint.textContent = 'Total workout time · Tap Start to go again';
+      } else {
+        const step = w.steps[state.currentStepIndex];
+        phaseBadge.textContent = state.isRunning ? 'Active' : 'Paused';
+        phaseBadge.className = state.isRunning
+          ? 'px-2.5 py-1 rounded-full text-xs font-bold uppercase tracking-wider bg-emerald-500/15 text-emerald-300 border border-emerald-500/30'
+          : 'px-2.5 py-1 rounded-full text-xs font-bold uppercase tracking-wider bg-amber-500/15 text-amber-300 border border-amber-500/30';
+        currentSubLabel.textContent = step.isWarmup ? 'Warm-Up' : 'Current Exercise';
+        currentTitle.textContent = step.name;
+        currentCue.textContent = step.cue || '';
+        timerDisplay.className = 'text-4xl sm:text-5xl font-black tracking-tight tabular-nums leading-none text-amber-400';
+        timerDisplay.textContent = state.pacingMode === 'auto'
+          ? formatTime(state.stepSecondsRemaining)
+          : formatTime(state.stepSecondsElapsed);
+        const curStepDur = getStepDuration(step);
+        timerModeHint.textContent = state.pacingMode === 'auto'
+          ? `Hands-free ${formatSpokenDuration(curStepDur)} countdown`
+          : 'Elapsed time · Tap Next when you finish your reps';
+      }
+
+      // Up Next text
+      if (state.phase === 'done') {
+        upNextText.textContent = 'Done — hydrate & cool down';
+      } else if (state.phase === 'rest') {
+        upNextText.textContent = `Round ${state.currentRound + 1}: ${w.steps[0].name}`;
+      } else if (state.currentStepIndex < w.steps.length - 1) {
+        upNextText.textContent = w.steps[state.currentStepIndex + 1].name;
+      } else if (state.currentRound < state.rounds) {
+        upNextText.textContent = state.restSeconds > 0
+          ? `Rest (${formatSpokenDuration(state.restSeconds)}) before Round ${state.currentRound + 1}`
+          : `Round ${state.currentRound + 1}: ${w.steps[0].name}`;
+      } else {
+        upNextText.textContent = 'Finish Workout!';
+      }
+
+      // Progress bar
+      const totalUnits = Math.max(1, state.rounds * w.steps.length);
+      const completedUnits = state.phase === 'done'
+        ? totalUnits
+        : (state.currentRound - 1) * w.steps.length + state.currentStepIndex;
+      document.getElementById('overallProgressBar').style.width = `${Math.round((completedUnits / totalUnits) * 100)}%`;
+
+      // Play/Pause button
+      const playIcon = document.getElementById('playIcon');
+      const pauseIcon = document.getElementById('pauseIcon');
+      const playPauseLabel = document.getElementById('playPauseLabel');
+      if (state.isRunning) {
+        playIcon.classList.add('hidden');
+        pauseIcon.classList.remove('hidden');
+        playPauseLabel.textContent = 'Pause';
+      } else {
+        playIcon.classList.remove('hidden');
+        pauseIcon.classList.add('hidden');
+        playPauseLabel.textContent = state.phase === 'idle' ? 'Start Workout' : (state.phase === 'done' ? 'Restart' : 'Resume');
+      }
+
+      // Queue Panel
+      document.getElementById('queueWorkoutTitle').textContent = w.title;
+      document.getElementById('queueWorkoutMeta').textContent = `${w.steps.length} steps · ${state.rounds} rounds · ${formatSpokenDuration(state.restSeconds)} rest`;
+      document.getElementById('totalElapsedLabel').textContent = `Total ${formatTime(state.totalSecondsElapsed)}`;
+
+      const stepList = document.getElementById('stepList');
+      stepList.innerHTML = '';
+      w.steps.forEach((step, idx) => {
+        const isCurrent = state.phase === 'work' && idx === state.currentStepIndex;
+        const isDone = (state.phase === 'work' && idx < state.currentStepIndex) || state.phase === 'rest' || state.phase === 'done';
+        const li = document.createElement('li');
+        li.className = `rounded-xl border px-3.5 py-2.5 flex items-center justify-between gap-3 cursor-pointer transition ${
+          isCurrent
+            ? 'bg-amber-500/15 border-amber-400/60'
+            : isDone
+            ? 'bg-slate-950/40 border-slate-800/60 opacity-60'
+            : 'bg-slate-950/70 border-slate-800 hover:border-slate-700'
+        }`;
+        li.innerHTML = `
+          <div class="flex items-center gap-3 min-w-0">
+            <span class="w-6 h-6 rounded-full text-xs font-bold flex items-center justify-center shrink-0 ${
+              isCurrent
+                ? 'bg-amber-400 text-slate-950'
+                : isDone
+                ? 'bg-emerald-500/20 text-emerald-300'
+                : 'bg-slate-800 text-slate-400'
+            }">${isDone ? '✓' : idx + 1}</span>
+            <div class="min-w-0">
+              <p class="text-sm font-semibold ${isCurrent ? 'text-amber-200' : 'text-slate-100'} truncate">${escapeHtml(step.name)}</p>
+              ${step.cue ? `<p class="text-xs text-slate-400 truncate">${escapeHtml(step.cue)}</p>` : ''}
+            </div>
+          </div>
+          ${state.pacingMode === 'auto' ? `<span class="text-xs font-mono text-slate-400 shrink-0">${step.durationSeconds ? formatTime(step.durationSeconds) : state.workSeconds + 's'}</span>` : ''}
+        `;
+        li.addEventListener('click', () => {
+          state.phase = 'work';
+          state.currentStepIndex = idx;
+          state.stepSecondsRemaining = getStepDuration(step);
+          state.stepSecondsElapsed = 0;
+          announceCurrentStep();
+          render();
+        });
+        stepList.appendChild(li);
+      });
+
+      // Voice & Beep toggles
+      const voiceBtn = document.getElementById('voiceToggleBtn');
+      voiceBtn.textContent = state.voiceEnabled ? 'Voice: ON' : 'Voice: OFF';
+      voiceBtn.className = `flex-1 py-2 px-3 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-semibold transition ${
+        state.voiceEnabled ? 'text-emerald-300' : 'text-slate-400'
+      }`;
+
+      const beepBtn = document.getElementById('beepToggleBtn');
+      beepBtn.textContent = state.beepEnabled ? 'Beeps: ON' : 'Beeps: OFF';
+      beepBtn.className = `flex-1 py-2 px-3 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-semibold transition ${
+        state.beepEnabled ? 'text-emerald-300' : 'text-slate-400'
+      }`;
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    // Parse pasted Google Keep workout text (preserves explicit timed intervals, defaults to 30s otherwise)
+    function parseKeepWorkout(title, rawText) {
+      const lines = rawText
+        .split(/\r?\n/)
+        .map((l) => l.replace(/^[-*•✅☑️\s]+/, '').trim())
+        .filter(Boolean);
+
+      let rounds = 3;
+      let restSeconds = 90;
+      let defaultWorkSeconds = 30;
+      const steps = [];
+
+      lines.forEach((line) => {
+        const restMatch = line.match(/rest\s*(\d+)(?:\s*-\s*(\d+))?\s*(min|minute|minutes|sec|second|seconds|s|m)/i);
+        const workSettingMatch = line.match(/(\d+)\s*(sec|second|seconds|s|min|minute|minutes|m)\s*(?:work|on|per\s*exercise|intervals?)/i);
+
+        if (workSettingMatch && (restMatch || /work|interval|per\s*exercise/i.test(line))) {
+          const wVal = parseInt(workSettingMatch[1], 10);
+          defaultWorkSeconds = workSettingMatch[2].toLowerCase().startsWith('m') ? wVal * 60 : wVal;
+          if (restMatch) {
+            const val1 = parseInt(restMatch[1], 10);
+            const val2 = restMatch[2] ? parseInt(restMatch[2], 10) : val1;
+            const avg = Math.round((val1 + val2) / 2);
+            restSeconds = restMatch[3].toLowerCase().startsWith('m') ? avg * 60 : avg;
+          }
+          return;
+        }
+
+        if (restMatch || /repeat\s*for\s*\d+/i.test(line)) {
+          if (line.match(/(\d+)\s*rounds?\s*total/i)) {
+            rounds = parseInt(line.match(/(\d+)\s*rounds?\s*total/i)[1], 10);
+          } else if (line.match(/repeat\s*(?:for\s*)?(\d+)\s*more\s*rounds/i)) {
+            rounds = parseInt(line.match(/repeat\s*(?:for\s*)?(\d+)\s*more\s*rounds/i)[1], 10) + 1;
+          }
+          if (restMatch) {
+            const val1 = parseInt(restMatch[1], 10);
+            const val2 = restMatch[2] ? parseInt(restMatch[2], 10) : val1;
+            const avg = Math.round((val1 + val2) / 2);
+            restSeconds = restMatch[3].toLowerCase().startsWith('m') ? avg * 60 : avg;
+          }
+          return;
+        }
+
+        // Check for an explicit per-step duration like "45s plank", "1 min dead hang", "Spend 5 minutes..."
+        let stepDuration = null;
+        const durMatch = line.match(/(?:^|\s)(\d+)\s*(sec|second|seconds|s|min|minute|minutes)\b/i);
+        if (durMatch) {
+          const dVal = parseInt(durMatch[1], 10);
+          stepDuration = durMatch[2].toLowerCase().startsWith('m') ? dVal * 60 : dVal;
+        }
+
+        const colonIdx = line.indexOf(':');
+        const stepObj = (colonIdx > 0 && colonIdx < 45)
+          ? { name: line.slice(0, colonIdx).trim(), cue: line.slice(colonIdx + 1).trim() }
+          : { name: line, cue: '' };
+        if (stepDuration && stepDuration > 0) {
+          stepObj.durationSeconds = stepDuration;
+        }
+        steps.push(stepObj);
+      });
+
+      return {
+        id: 'custom-' + Date.now(),
+        title: title.trim() || 'Custom Keep Workout',
+        sourceLabel: 'Pasted',
+        defaultMode: 'auto',
+        rounds: Math.max(1, Math.min(20, rounds)),
+        restSeconds: Math.max(0, Math.min(600, restSeconds)),
+        workSeconds: Math.max(5, Math.min(600, defaultWorkSeconds)),
+        steps: steps.length ? steps : [{ name: 'Exercise 1', cue: '' }]
+      };
+    }
+
+    // Event Listeners
+    document.getElementById('playPauseBtn').addEventListener('click', () => {
+      if (state.isRunning) pauseWorkout();
+      else startOrResume();
+    });
+
+    document.getElementById('nextBtn').addEventListener('click', () => {
+      getAudioCtx();
+      advanceStep(false);
+    });
+
+    document.getElementById('prevBtn').addEventListener('click', () => {
+      getAudioCtx();
+      prevStep();
+    });
+
+    document.getElementById('resetBtn').addEventListener('click', resetWorkout);
+    document.getElementById('backToWorkoutsBtn').addEventListener('click', showPickerView);
+
+    document.getElementById('repeatCueBtn').addEventListener('click', () => {
+      getAudioCtx();
+      announceCurrentStep();
+    });
+
+    document.getElementById('testAudioBtn').addEventListener('click', () => {
+      getAudioCtx();
+      playCueSound('start');
+      speak('Earbuds check. Your workout coach is ready. Up first: ' + getActiveWorkout().steps[0].name);
+      showToast('Playing test chime and voice cue — check your earbuds!', 'success');
+    });
+
+    document.getElementById('pacingModeSelect').addEventListener('change', (e) => {
+      state.pacingMode = e.target.value;
+      state.stepSecondsRemaining = getStepDuration(getActiveWorkout().steps[state.currentStepIndex]);
+      syncInputsFromState();
+      render();
+    });
+
+    document.getElementById('workSecondsInput').addEventListener('change', (e) => {
+      const val = Math.max(5, Math.min(600, parseInt(e.target.value, 10) || 40));
+      state.workSeconds = val;
+      if (state.phase === 'idle' || state.phase === 'work') {
+        state.stepSecondsRemaining = getStepDuration(getActiveWorkout().steps[state.currentStepIndex]);
+      }
+      render();
+    });
+
+    document.getElementById('restSecondsInput').addEventListener('change', (e) => {
+      const val = Math.max(0, Math.min(600, parseInt(e.target.value, 10) || 0));
+      state.restSeconds = val;
+      render();
+    });
+
+    document.getElementById('roundsInput').addEventListener('change', (e) => {
+      const val = Math.max(1, Math.min(20, parseInt(e.target.value, 10) || 1));
+      state.rounds = val;
+      if (state.currentRound > val) state.currentRound = val;
+      render();
+    });
+
+    document.getElementById('voiceSelect').addEventListener('change', (e) => {
+      state.selectedVoiceURI = e.target.value;
+    });
+
+    document.getElementById('chimeVolumeInput').addEventListener('input', (e) => {
+      const val = parseFloat(e.target.value) || 1.0;
+      state.chimeVolume = val;
+      document.getElementById('chimeVolumeLabel').textContent = `${Math.round(val * 100)}%`;
+      getAudioCtx();
+    });
+
+    document.getElementById('voiceToggleBtn').addEventListener('click', () => {
+      state.voiceEnabled = !state.voiceEnabled;
+      if (!state.voiceEnabled && 'speechSynthesis' in window) window.speechSynthesis.cancel();
+      render();
+    });
+
+    document.getElementById('beepToggleBtn').addEventListener('click', () => {
+      state.beepEnabled = !state.beepEnabled;
+      render();
+    });
+
+    // Modal handlers
+    const modal = document.getElementById('importModal');
+    function openModal() {
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      document.getElementById('importTitleInput').focus();
+    }
+    function closeModal() {
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+    document.getElementById('openImportBtn').addEventListener('click', openModal);
+    document.getElementById('closeImportBtn').addEventListener('click', closeModal);
+    document.getElementById('cancelImportBtn').addEventListener('click', closeModal);
+
+    document.getElementById('saveImportBtn').addEventListener('click', () => {
+      const title = document.getElementById('importTitleInput').value;
+      const body = document.getElementById('importBodyInput').value;
+      if (!body.trim()) {
+        showToast('Paste at least one exercise line from your Keep note.', 'warn');
+        return;
+      }
+      const newWorkout = parseKeepWorkout(title, body);
+      workouts.push(newWorkout);
+      try {
+        const customOnly = workouts.filter((w) => w.id.startsWith('custom-'));
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(customOnly));
+      } catch (e) {}
+      document.getElementById('importTitleInput').value = '';
+      document.getElementById('importBodyInput').value = '';
+      closeModal();
+      selectWorkout(newWorkout.id);
+      showToast(`Added "${newWorkout.title}" with ${newWorkout.steps.length} steps!`, 'success');
+    });
+
+    // Initial render
+    syncInputsFromState();
+    render();
+  </script>
+</body>
+</html>
